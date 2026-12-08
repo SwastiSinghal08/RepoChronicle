@@ -4,7 +4,7 @@
 
 ### Understand any codebase. Instantly.
 
-RepoChronicle is a codebase intelligence platform that converts GitHub repositories into interactive knowledge graphs, helping developers understand code structure, dependencies, ownership and development history.
+RepoChronicle is a codebase intelligence platform that converts GitHub repositories into interactive knowledge graphs, helping developers understand code structure, dependencies, ownership and development history through an AI assistent.
 
 ## Live Demo
 
@@ -39,7 +39,6 @@ You can sign up, connect a GitHub repository, generate its knowledge graph and e
 | Backend | Python, FastAPI |
 | Frontend | HTML, CSS, JavaScript |
 | Graph Database | Relate |
-| AI Orchestration | n8n |
 | AI Models | Ollama, API-based providers |
 | Authentication | Supabase Auth, GitHub OAuth |
 | Storage | Supabase Storage |
@@ -99,15 +98,16 @@ Open **http://127.0.0.1:8000** in your browser.
 
 ## AI Assistant
 
-RepoChronicle supports cloud AI providers through API keys and local models through Ollama. The AI assistant uses n8n to coordinate repository analysis tools exposed by the backend.
+RepoChronicle supports cloud AI providers through API keys and local models through Ollama. 
+Workflow build in n8n to show how AI assistant performs repository analysis by tool calling.
 
-The n8n workflow 
+
 <img width="557" height="256" alt="image" src="https://github.com/user-attachments/assets/eedc9d4c-b2bb-4c79-a055-0778a6fd2a36" />
 
 
 ## Challenges and Learnings
 
-Building RepoChronicle involved working with graph databases, extracting meaningful relationships from Git history, integrating backend tools with n8n, handling AI tool calling and implementing authentication and persistent storage.
+Building RepoChronicle involved working with graph databases, extracting meaningful relationships from Git history, integrating backend tools , handling AI tool calling and implementing authentication and persistent storage.
 
 The project helped me explore how graph-based representations and AI agents can make unfamiliar codebases easier to understand.
 
@@ -115,8 +115,8 @@ The project helped me explore how graph-based representations and AI agents can 
 
 - Advanced change-impact analysis.
 - Improved dependency exploration.
-- More detailed developer ownership insights.
-- Support for additional repository providers.
+- Code Debug in case of faulty code .
+- Support for mulitple repository .
 
 ## License
 
