@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RepoChronicle · Codebase Intelligence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.30.2/cytoscape.min.js"></script>
+<style>
+:root{--bg:#0b0b0f;--side:#0e0e13;--card:#13131a;--card2:#17171f;--bd:#23232d;--fg:#ececf1;--mut:#8a8a99;--dim:#5d5d6b;--acc:#7c6ae0;--acc2:#a493f5;--ok:#3ecf8e;--warn:#e0a030;--bad:#e5484d;--mono:'JetBrains Mono',ui-monospace,monospace}
+*{box-sizing:border-box}html,body{margin:0;height:100%}body{background:var(--bg);color:var(--fg);font:14px/1.5 Inter,system-ui,sans-serif}
+a{color:inherit;text-decoration:none}button,input,select{font:inherit;color:var(--fg)}
+.btn{background:var(--card2);border:1px solid var(--bd);border-radius:8px;padding:8px 14px;cursor:pointer;display:inline-flex;gap:8px;align-items:center;justify-content:center}
+.btn:hover{border-color:#3a3a48}.btn.p{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:500}.btn.p:hover{background:#8a79ec}.btn:disabled{opacity:.55;cursor:wait}.btn.w{width:100%;padding:11px}
+input,select{background:#0f0f15;border:1px solid var(--bd);border-radius:8px;padding:10px 12px;width:100%;outline:none}input:focus,select:focus{border-color:var(--acc)}
+.logo{width:36px;height:36px;border-radius:9px;background:#090a13;display:grid;place-items:center;border:1px solid #2a2450;flex:none;overflow:hidden}.logo img{width:100%;height:100%;object-fit:contain;display:block}
+.pill{display:inline-block;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--acc2);background:#1a1730;border:1px solid #2c2650;border-radius:99px;padding:3px 10px}
+.badge{font-size:11px;border-radius:6px;padding:2px 8px;border:1px solid var(--bd);color:var(--mut)}.b-ok{color:var(--ok);background:#0f2a20;border-color:#16402f}.b-warn{color:var(--warn);background:#2a2110;border-color:#44361a}.b-bad{color:var(--bad);background:#2a1214;border-color:#4a1d20}
+.mut{color:var(--mut)}.mono{font-family:var(--mono);font-size:12px}.up{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px}
+.top{display:flex;justify-content:space-between;align-items:center;padding:14px 40px;border-bottom:1px solid var(--bd)}
+.hero{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center;max-width:1180px;margin:0 auto;padding:70px 40px 50px}
+.hero h1{font-size:50px;line-height:1.08;margin:16px 0;letter-spacing:-.02em}.hero p{color:var(--mut);max-width:440px}
+.heroimg{background:#101018;border-radius:12px;padding:30px;display:flex;align-items:center;gap:22px}.heroimg .logo{width:110px;height:110px;border-radius:24px}
+.sec{max-width:1180px;margin:0 auto;padding:30px 40px}.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:14px}
+.step{display:flex;gap:12px;align-items:center}.step i{font-style:normal;width:30px;height:30px;border-radius:50%;background:var(--card2);border:1px solid var(--bd);display:grid;place-items:center;font-size:11px;color:var(--mut)}
+.auth{display:grid;grid-template-columns:1fr 1fr;min-height:100vh}.auth>div{padding:36px 48px;position:relative}.auth>div:first-child{border-right:1px solid var(--bd);display:flex;flex-direction:column;gap:14px;justify-content:center}
+.auth h2{font-size:34px;line-height:1.15;margin:4px 0;letter-spacing:-.01em}.authform{max-width:380px;margin:0 auto;padding-top:14vh}.authform label{display:block;font-size:12px;margin:14px 0 6px}
+.mini{height:260px;min-height:260px;border-radius:10px;background:radial-gradient(ellipse at 50% 45%,#17152b 0%,#0a0a14 72%);border:1px solid var(--bd);overflow:hidden}.mini canvas{display:block}
+.sep{display:flex;gap:10px;align-items:center;color:var(--dim);font-size:12px;margin:18px 0 4px}.sep:before,.sep:after{content:'';flex:1;border-top:1px solid var(--bd)}
+.err{color:var(--bad);font-size:12px;margin-top:10px;min-height:16px}
+.shell{display:grid;grid-template-columns:240px 1fr;height:100vh}.side{background:var(--side);border-right:1px solid var(--bd);padding:14px;display:flex;flex-direction:column;gap:6px;overflow:auto}
+.ws{display:flex;gap:8px;align-items:center;padding:9px 10px;border:1px solid var(--bd);border-radius:8px;margin:12px 0 14px;background:var(--card)}
+.nav a{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:8px;color:var(--mut);margin:2px 0;cursor:pointer}.nav a.on{background:#211d3d;color:#fff;border:1px solid #2f2a58}.nav a:hover{color:#fff}.nav .n{margin-left:auto;font-size:11px;background:var(--card2);padding:0 7px;border-radius:99px}
+.sidecard{margin-top:auto;border:1px solid var(--bd);border-radius:10px;padding:12px;background:var(--card);font-size:12px}.sidecard b{display:block;font-size:13px;margin-bottom:2px}
+.prog{height:4px;background:#23233a;border-radius:4px;overflow:hidden;margin:8px 0}.prog div{height:100%;background:var(--acc);border-radius:4px;transition:width .4s}
+.bot a{display:flex;gap:10px;padding:7px 10px;color:var(--mut);cursor:pointer;font-size:13px}.bot a:hover{color:#fff}
+.who{padding:10px;font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:6px}.who small{color:var(--dim);display:block}
+.main{overflow:auto;display:flex;flex-direction:column}.bar{display:flex;align-items:center;gap:14px;padding:10px 24px;border-bottom:1px solid var(--bd);position:sticky;top:0;background:var(--bg);z-index:5;min-height:52px}
+.bar .sp{flex:1}.search{max-width:260px}.search input{padding:7px 12px}.ok{color:var(--ok);font-size:12px}
+.page{padding:22px 28px;max-width:1240px;width:100%;margin:0 auto}.page h1{font-size:26px;margin:0 0 2px;letter-spacing:-.01em}.sub{color:var(--mut);margin:0 0 18px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}.kpi{padding:14px 16px}.kpi .v{font-size:26px;font-weight:600;margin-top:2px}.kpi .s{font-size:12px;color:var(--dim)}
+.repos{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.rc{padding:16px;display:flex;flex-direction:column;gap:10px}.rc h3{margin:0;font-size:15px}.rc .m{display:flex;gap:14px;color:var(--mut);font-size:12px;padding:10px 0;border-top:1px solid var(--bd);border-bottom:1px solid var(--bd)}.rc .f{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}.rc .f a{color:var(--acc2);cursor:pointer}
+.two{display:grid;grid-template-columns:1.9fr 1fr;gap:14px;margin-top:18px}table{width:100%;border-collapse:collapse;font-size:13px}th{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);text-align:left;padding:8px 14px;font-weight:500}td{padding:10px 14px;border-top:1px solid var(--bd)}
+.tip{padding:18px;background:linear-gradient(160deg,#17142b,#12121a)}.tip a{display:block;color:var(--mut);padding:5px 0;cursor:pointer}.tip a:hover{color:var(--acc2)}
+.stepper{display:flex;align-items:center;gap:14px;margin:6px 0 26px;font-size:12px;color:var(--dim)}.stepper span{display:flex;gap:8px;align-items:center}.stepper i{font-style:normal;width:22px;height:22px;border-radius:50%;border:1px solid var(--bd);display:grid;place-items:center;font-size:10px}.stepper .on{color:#fff}.stepper .on i{background:var(--acc);border-color:var(--acc)}.stepper .done{color:var(--ok)}.stepper .done i{background:#0f2a20;border-color:#16402f}.stepper hr{flex:1;border:0;border-top:1px solid var(--bd);margin:0}
+.cols{display:grid;grid-template-columns:1.7fr 1fr;gap:16px;max-width:880px}.cols .card{padding:22px}.feat{display:flex;gap:10px;margin:14px 0;font-size:13px}.feat small{display:block;color:var(--mut)}
+.bigp{font-size:30px;font-weight:600;color:var(--acc2)}.chk{display:flex;gap:10px;align-items:center;padding:7px 0;color:var(--dim);font-size:13px}.chk.d{color:var(--fg)}.chk.d i{color:var(--ok)}.chk.c{color:var(--fg)}.chk i{font-style:normal;width:16px}.spin{animation:sp 1s linear infinite;display:inline-block}@keyframes sp{to{transform:rotate(360deg)}}
+.gridg{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:12px;margin-bottom:14px}.gh{display:flex;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--bd)}.gh select{width:auto;padding:5px 8px;font-size:12px}
+#cy{height:420px}.fs{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;border-radius:0}.fs #cy{flex:1;height:auto}
+.leg{display:flex;gap:14px;padding:8px 14px;font-size:11px;color:var(--mut);justify-content:space-between;border-top:1px solid var(--bd)}.leg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+#det{padding:14px;font-size:13px;overflow:auto;max-height:520px}#det h4{margin:14px 0 6px}#det .it{padding:5px 0;font-size:12px;color:var(--mut)}#det .it b{color:var(--fg);font-weight:500}
+.asst{display:flex;flex-direction:column}#msgs{padding:12px 14px;display:flex;flex-direction:column;gap:9px;max-height:300px;overflow:auto}
+.m{padding:9px 12px;border-radius:10px;max-width:90%;white-space:pre-wrap;word-wrap:anywhere;font-size:13px}.m.u{align-self:flex-end;background:var(--acc)}.m.a{background:var(--card2);border:1px solid var(--bd)}
+.chip{display:inline-block;font-size:11px;color:var(--mut);border:1px solid var(--bd);border-radius:99px;padding:1px 8px;margin:6px 4px 0 0}.chips{display:flex;gap:8px;padding:0 14px 10px;flex-wrap:wrap}.chips .btn{font-size:12px;padding:4px 11px;border-radius:99px}
+.ask{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--bd)}
+[data-tab=graph] :is(.kpis,.asst,.tbl),[data-tab=ai] :is(.kpis,.gridg,.tbl),[data-tab=files] :is(.kpis,.gridg,.asst,.dev),[data-tab=devs] :is(.kpis,.gridg,.asst,.fil),[data-tab=overview] .tbl{display:none}
+[data-tab=graph] #cy{height:68vh}[data-tab=ai] #msgs{max-height:58vh}
+.bars .r{display:flex;gap:10px;align-items:center;margin:7px 0;font-size:12px}.bars .r b{flex:0 0 32%;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bars .r div{height:8px;background:var(--acc);border-radius:4px}
+.modal{position:fixed;inset:0;background:#000b;backdrop-filter:blur(8px);display:grid;place-items:center;z-index:99;padding:20px;overflow:auto}.modal .card{width:min(560px,96vw);max-height:92vh;overflow:auto;padding:24px;background:#12121a;box-shadow:0 24px 80px #0009}.modal label{display:block;font-size:12px;margin:14px 0 6px;color:#b8b8c6}.ai-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}.ai-sub{font-size:13px;color:var(--mut);margin:6px 0 18px}.ai-modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}.ai-mode{border:1px solid var(--bd);background:#0e0e14;border-radius:10px;padding:14px;text-align:left;cursor:pointer;display:flex;gap:10px;align-items:flex-start}.ai-mode.active{border-color:var(--acc);background:#1b1730;box-shadow:inset 0 0 0 1px #7c6ae044}.ai-mode strong{display:block;font-size:13px}.ai-mode small{display:block;color:var(--mut);font-size:11px;margin-top:3px}.ai-section{border-top:1px solid var(--bd);padding-top:15px;margin-top:14px}.ai-hint{font-size:11px;color:var(--mut);margin:6px 0 0;line-height:1.5}.ai-actions{display:flex;gap:9px;justify-content:flex-end;margin-top:22px;flex-wrap:wrap}.ai-note{font-size:11px;color:var(--mut);background:#171720;border:1px solid var(--bd);border-radius:8px;padding:10px 12px;margin-top:14px}.ai-field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.ai-status{font-size:12px;margin-top:10px;min-height:16px}.ai-status.ok{color:var(--ok)}.ai-status.err{color:var(--bad)}@media(max-width:520px){.ai-modes,.ai-field-row{grid-template-columns:1fr}.modal .card{padding:18px}}
+@media(max-width:900px){.hero,.auth,.cols,.two,.gridg{grid-template-columns:1fr}.repos,.kpis,.steps{grid-template-columns:1fr 1fr}.shell{grid-template-columns:1fr}.side{display:none}.hero h1{font-size:36px}.auth>div:first-child{display:none}}
+</style>
+</head>
+<body><div id="app"></div>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(p,body,method){const o={method:method||(body?'POST':'GET'),headers:{}};if(body){o.headers['Content-Type']='application/json';o.body=JSON.stringify(body)}
+  const r=await fetch(p,o),j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(typeof j.detail==='string'?j.detail:(j.detail?.error||r.statusText)),{status:r.status});return j}
+const S={user:null,gh:false,timer:null,cy:null,hist:[],repos:[]};
+const ago=t=>{if(!t)return '—';const s=Date.now()/1e3-t;return s<90?'just now':s<5400?Math.round(s/60)+' min ago':s<172800?Math.round(s/3600)+' h ago':Math.round(s/86400)+' d ago'};
+const go=h=>{location.hash=h};const logo=()=>`<div class="logo"><img src="/logo.png" alt="RepoChronicle R logo"></div>`;
+const LLM=()=>JSON.parse(localStorage.getItem('rc_llm')||'{"mode":"cloud","provider":"openai","api_key":"","model":"","base_url":""}');
+const COL={Developer:'#34d399',Commit:'#6d5bd0',File:'#5b8def',Directory:'#6b7280',Function:'#a78bfa'};
+
+function side(nav,card){const me=S.user;
+  return `<aside class="side"><div style="display:flex;gap:10px;align-items:center;cursor:pointer" onclick="go('/')">${logo()}</div>
+  <div class="ws"><span>▦</span><span>${me?esc(me.email.split('@')[0]):'Guest'} workspace</span></div><div class="up" style="padding:0 6px 4px">${nav.title||'Workspace'}</div>
+  <nav class="nav">${nav.items.map(i=>`<a class="${i.on?'on':''}" onclick="${i.go}">${i.t}${i.n!=null?`<span class="n">${i.n}</span>`:''}</a>`).join('')}</nav>
+  <div class="sidecard">${card}</div>
+  <div class="bot"><a onclick="settings()">⚙ Settings</a></div>
+  <div class="who">${me?`<div>${esc(me.email.split('@')[0])}<small>${me.github?'@'+esc(me.github):'Free workspace'}</small></div><a class="mut" style="cursor:pointer" onclick="logout()">Log out</a>`:`<a class="btn p w" onclick="go('/login')">Log in</a>`}</div></aside>`}
+const wsNav=a=>({items:[{t:'▦ Workspace',go:"go('/app')",on:a==='ws'},{t:'▤ Repositories',go:"go('/app')",n:S.repos.length},{t:'↗ Activity',go:"go('/app')"},{t:'✦ AI Assistant',go:`go('/repo/${(S.repos.find(r=>r.status==='ready')||{id:'demo'}).id}/ai')`}]});
+function bar(left,right=''){return `<div class="bar"><b>${left}</b><span class="sp"></span>${right}${S.user?`<span class="ok">✓ ${S.user.github?'GitHub connected':'Signed in'}</span>`:`<a class="btn" onclick="go('/login')">Log in</a><a class="btn p" onclick="go('/signup')">Create account</a>`}</div>`}
+const wsCard=()=>`<b>Your codebase, connected.</b><span class="mut">${S.repos.length} repositor${S.repos.length==1?'y':'ies'} in your workspace</span>${S.user?.github?'<div style="color:var(--ok);margin-top:8px">✓ GitHub connected</div>':''}`;
+
+function landing(){$('#app').innerHTML=`<div class="top"><div style="display:flex;gap:10px;align-items:center">${logo()}</div>${S.user?`<a class="btn" onclick="go('/app')">Open workspace</a>`:`<a class="mut" style="cursor:pointer" onclick="go('/login')">Login</a>`}</div>
+ <section class="hero"><div><span class="pill">⌥ Your codebase, connected</span><h1>Understand any codebase. Instantly.</h1><p>Turn unfamiliar repositories into knowledge graphs. Explore dependencies, discover ownership, and get answers grounded in your code.</p>
+ <div style="display:flex;gap:10px;margin:22px 0 10px"><a class="btn p" onclick="go('${S.user?'/connect':'/signup'}')">Get Started →</a><a class="btn" onclick="go('/repo/demo')">View Demo ▷</a></div><small class="mut">Connect a repository. Find your way through the code.</small></div>
+ <div class="heroimg">${logo()}<div><div style="font-size:34px;font-weight:600">Repo<span style="color:var(--acc2)">Chronicle</span></div><div class="mut" style="letter-spacing:.14em;font-size:13px">CODEBASE INTELLIGENCE</div></div></div></section>
+ <section class="sec"><h2 style="font-size:22px;margin:0 0 14px">Less searching. More understanding.</h2><div class="steps">
+ ${[['Know who knows the code','Discover contributors, ownership, and the history behind every change.'],['See what depends on what','Trace callers and callees to understand the impact of a change.'],['Ask in plain language','Get answers backed by commits, files and line numbers.']].map(([a,b])=>`<div class="card" style="padding:16px"><b>${a}</b><p class="mut" style="margin:6px 0 0;font-size:13px">${b}</p></div>`).join('')}</div></section>
+ <section class="sec" style="border-top:1px solid var(--bd);margin-top:30px"><div class="up" style="color:var(--acc2)">From repo to revelation</div><h2 style="margin:4px 0 16px">Three steps to clarity.</h2><div class="steps">
+ ${[['01','Connect','Link your GitHub repository.'],['02','Map','Generate your knowledge graph.'],['03','Understand','Explore, ask, and start building.']].map(([n,a,b])=>`<div class="step"><i>${n}</i><div><b>${a}</b><div class="mut" style="font-size:12px">${b}</div></div></div>`).join('')}</div></section>
+ <footer class="top" style="border-top:1px solid var(--bd);border-bottom:0;color:var(--dim);font-size:12px"><span>© 2026 RepoChronicle</span><span>Built for the way developers think.</span></footer>`}
+
+function authPage(mode){const su=mode==='signup';
+ $('#app').innerHTML=`<div class="auth"><div><div style="position:absolute;top:36px;left:48px">${logo()}</div><span class="up" style="color:var(--acc2)">A little context changes everything.</span><h2>Find your way through unfamiliar code.</h2><p class="mut">Connect the dots between your code, your team, and the decisions that shaped your repository.</p><div class="mini" id="mini"></div></div>
+ <div><div style="position:absolute;top:36px;right:48px" class="mut">${su?'Already have an account?':'New to RepoChronicle?'} <a style="color:var(--acc2);cursor:pointer" onclick="go('/${su?'login':'signup'}')">${su?'Log in':'Create an account'}</a></div>
+ <div class="authform"><h2 style="font-size:24px">${su?'Create your account':'Welcome back'}</h2><p class="mut" style="margin-top:0">${su?'Your next codebase doesn’t have to feel unfamiliar.':'Pick up where you left off. Your codebase is waiting.'}</p>
+ <a class="btn w" ${S.gh?`href="/auth/github"`:`onclick="$('#err').textContent='GitHub login is unavailable. Check Supabase Auth configuration.'"`}> <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.55.1.76-.24.76-.53v-2.06c-3.1.67-3.76-1.32-3.76-1.32-.5-1.28-1.24-1.62-1.24-1.62-1.01-.69.08-.68.08-.68 1.12.08 1.71 1.15 1.71 1.15 1 1.7 2.62 1.21 3.26.92.1-.72.39-1.21.71-1.49-2.48-.28-5.09-1.24-5.09-5.52 0-1.22.44-2.22 1.15-3-.12-.28-.5-1.42.11-2.96 0 0 .94-.3 3.05 1.15a10.6 10.6 0 0 1 5.55 0c2.11-1.45 3.05-1.15 3.05-1.15.61 1.54.23 2.68.11 2.96.72.78 1.15 1.78 1.15 3 0 4.29-2.61 5.23-5.1 5.51.4.35.76 1.02.76 2.06V22c0 .29.2.63.77.52A11.1 11.1 0 0 0 12 .9Z"/></svg> Continue with GitHub</a><div class="sep">or continue with email</div>
+ <label>Email address</label><input id="em" type="email" placeholder="you@example.com" autocomplete="email" required><label>Password</label><input id="pw" type="password" minlength="8" autocomplete="${su?'new-password':'current-password'}" onkeydown="if(event.key==='Enter')submitAuth('${mode}')" required>
+ ${su?'<label>Confirm password</label><input id="pw2" type="password" minlength="8" autocomplete="new-password" required>':''}
+ <small class="mut" style="display:block;margin:8px 0 14px">${su?'Use at least 8 characters and confirm your password. We’ll email you a verification link.':'Your email must be verified before you can log in.'}</small><button class="btn p w" id="sb" onclick="submitAuth('${mode}')">${su?'Create account':'Log in'} →</button><div class="err" id="err"></div>
+ <p class="mut" style="font-size:11px;text-align:center">By continuing, you agree to our Terms of Service and Privacy Policy.</p></div>
+ <div style="position:absolute;bottom:28px;left:0;right:0;text-align:center;font-size:12px"><a class="mut" style="cursor:pointer" onclick="go('/')">← Back to RepoChronicle</a></div></div></div>`;
+ drawGraph('#mini',sampleGraph(),true);}
+function sampleGraph(){const nodes=[['d1','Swasti Singhal','Developer'],['d2','Contributor','Developer'],['f1','http_server.c','File'],['f2','README.md','File'],['f3','settings.json','File'],['fn1','handle_request()','Function'],['fn2','send_response()','Function'],['c1','a41a0','Commit'],['c2','6d6463','Commit'],['f4','config.h','File'],['fn3','parse_request()','Function']];const edges=[['d1','c1'],['d2','c2'],['c1','f1'],['c2','f2'],['f1','fn1'],['f1','fn2'],['fn1','fn3'],['fn3','f4'],['f2','f3'],['fn2','f3'],['d1','f4']];return {elements:[...nodes.map(([id,label,type])=>({data:{id,label,type}})),...edges.map(([source,target],i)=>({data:{id:'e'+i,source,target,rel:'CONNECTS'}}))]};}
+async function submitAuth(mode){const b=$('#sb');b.disabled=true;$('#err').textContent='';
+ try{if(mode==='signup'&&$('#pw').value!==$('#pw2').value)throw new Error('Passwords do not match.');
+ const result=await api('/api/auth/'+mode,{email:$('#em').value,password:$('#pw').value});
+ if(result.verification_required){$('#err').style.color='var(--ok)';$('#err').textContent='Account created. Check your email and click the verification link, then return here to log in.';b.disabled=false;return;}
+ await boot();go('/app')}catch(e){$('#err').style.color='var(--bad)';$('#err').textContent=e.message;b.disabled=false}}
+async function logout(){await api('/api/auth/logout',{});S.user=null;S.repos=[];go('/')}
+
+async function workspace(){
+ $('#app').innerHTML=`<div class="shell">${side(wsNav('ws'),wsCard())}<div class="main">${bar('Workspace')}<div class="page"><p class="mut">Loading…</p></div></div></div>`;
+ S.repos=await api('/api/repos');const R=S.repos,ready=R.filter(r=>r.status==='ready'),last=ready.slice().sort((a,b)=>b.analyzed-a.analyzed)[0];
+ const files=ready.reduce((n,r)=>n+(r.stats?.file||0),0),devs=ready.reduce((n,r)=>n+(r.stats?.developer||0),0),name=S.user.email.split('@')[0];
+ const kp=(k,v,s)=>`<div class="card kpi"><div class="mut" style="font-size:12px">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+ const badge=r=>r.status==='ready'?'<span class="badge b-ok">Ready</span>':r.status==='failed'?'<span class="badge b-bad">Failed</span>':'<span class="badge b-warn">Analyzing</span>';
+ const ev=R.map(r=>({t:r.analyzed||r.created,txt:r.status==='ready'?'Repository analysis completed':r.status==='failed'?'Analysis failed':'Analysis in progress',r})).sort((a,b)=>b.t-a.t).slice(0,6);
+ $('#app').innerHTML=`<div class="shell">${side(wsNav('ws'),wsCard())}<div class="main">${bar('Workspace')}<div class="page">
+ <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap"><div><h1>Welcome back, ${esc(name)}</h1><p class="sub">Your repositories, connected and ready to explore.</p></div><a class="btn p" onclick="go('/connect')">Connect New Repository</a></div>
+ <div class="kpis">${kp('Connected repositories',R.length,'Across your workspace')}${kp('Indexed files',files.toLocaleString(),'Ready to explore')}${kp('Contributors',devs,'Across all repositories')}${kp('Latest analysis',last?ago(last.analyzed):'—',last?esc(last.name):'No repositories yet')}</div>
+ <h3 style="margin:22px 0 12px">Your repositories <span class="badge">${R.length}</span></h3>
+ ${R.length?`<div class="repos">${R.map(r=>`<div class="card rc"><div style="display:flex;justify-content:space-between"><h3>▤ ${esc(r.name)}</h3>${badge(r)}</div><div class="mut" style="font-size:12px">${esc(r.owner)}/${esc(r.name)}</div>
+ <div class="m"><span>${r.stats?r.stats.file+' files':'—'}</span><span>${r.stats?r.stats.commit+' commits':''}</span><span>${r.stats?r.stats.developer+' devs':''}</span></div>
+ <div class="f"><span>${r.error?`<span style="color:var(--bad)">${esc(r.error)}</span>`:'Analyzed '+ago(r.analyzed)}</span></div><div class="f"><span>● ${esc(r.language||'—')}</span><span><a onclick="go('/repo/${r.id}')">Open repository →</a> ${r.status!=='running'?`&nbsp;<a class="mut" onclick="rmRepo('${r.id}')">Remove</a>`:''}</span></div></div>`).join('')}</div>`
+ :`<div class="card" style="padding:30px;text-align:center"><p class="mut">No repositories yet. Connect one to build your first knowledge graph, or explore the demo.</p><a class="btn p" onclick="go('/connect')">Connect New Repository</a> <a class="btn" onclick="go('/repo/demo')">View demo</a></div>`}
+ <div class="two"><div class="card"><div style="display:flex;justify-content:space-between;padding:14px"><b>Recent activity</b><span class="mut" style="font-size:12px">Latest</span></div><table><tr><th>Activity</th><th>Repository</th><th>When</th></tr>
+ ${ev.map(e=>`<tr><td>${e.r.status==='ready'?'<span style="color:var(--ok)">✓</span>':e.r.status==='failed'?'<span style="color:var(--bad)">✗</span>':'◌'} ${e.txt}</td><td class="mono">${esc(e.r.name)}</td><td class="mut">${ago(e.t)}</td></tr>`).join('')||'<tr><td colspan=3 class="mut">Nothing yet.</td></tr>'}</table></div>
+ <div class="card tip"><span style="color:var(--acc2)">✦</span><h3 style="margin:8px 0">Start with a better question.</h3><p class="mut" style="font-size:13px">Open a repository and let your assistant connect the dots.</p>
+ ${['Where does authentication happen?','Which modules have the most dependencies?','Who should review this change?'].map(q=>`<a onclick="go('/repo/${(ready[0]||{id:'demo'}).id}/ai')">→ ${q}</a>`).join('')}</div></div></div></div></div>`}
+async function rmRepo(id){if(confirm('Remove this repository and its graph?')){await api('/api/repos/'+id,null,'DELETE');workspace()}}
+
+function stepper(n){return `<div class="stepper">${['Connect repository','Generate graph','Explore codebase'].map((t,i)=>`${i?'<hr>':''}<span class="${i<n?'done':i==n?'on':''}"><i>${i<n?'✓':'0'+(i+1)}</i>${t}</span>`).join('')}</div>`}
+const feats=`<div class="feat"><span>⌥</span><div>Code dependencies<small>See how files and functions connect.</small></div></div><div class="feat"><span>◔</span><div>Contributor ownership<small>Find the people behind the code.</small></div></div><div class="feat"><span>✦</span><div>AI-powered analysis<small>Ask questions with repository context.</small></div></div>`;
+async function connect(){S.repos=S.repos.length?S.repos:await api('/api/repos').catch(()=>[]);
+ $('#app').innerHTML=`<div class="shell">${side(wsNav('ws'),wsCard())}<div class="main">${bar('Workspace')}<div class="page"><a class="mut" style="cursor:pointer" onclick="go('/app')">← Back to workspace</a><div style="max-width:880px;margin-top:14px">${stepper(0)}
+ <h1>Connect your next repository</h1><p class="sub">Start with a GitHub repository. We’ll map the code, connections, and contributors.</p><div class="cols"><div class="card"><b>⌥ Add a GitHub repository</b>
+ <div class="card" style="padding:14px;margin:16px 0;background:#0f1a16;border-color:#16402f;display:flex;justify-content:space-between;align-items:center"><div>${S.user.github?`✓ GitHub connected<br><small class="mut">Signed in as @${esc(S.user.github)}</small>`:`GitHub not connected<br><small class="mut">Public repositories work without it. Private ones need GitHub.</small>`}</div>${S.user.github?'<span class="badge b-ok">Connected</span>':S.gh?`<a class="btn" href="/auth/github">Connect</a>`:''}</div>
+ <label class="mut" style="font-size:12px">Repository URL</label><input id="url" placeholder="https://github.com/owner/repo" style="margin:6px 0 16px" onkeydown="if(event.key==='Enter')addRepo()"><button class="btn p w" id="gb" onclick="addRepo()">Generate Knowledge Graph →</button><div class="err" id="err"></div>
+ <p class="mut" style="font-size:12px">🔒 Your repository is cloned temporarily to read its history, then deleted. Only the graph is kept.</p></div>
+ <div class="card"><span style="color:var(--acc2);font-size:20px">⌥</span><h3>One repository.<br>A whole new perspective.</h3><p class="mut" style="font-size:13px">Here’s what your knowledge graph brings together.</p>${feats}</div></div></div></div></div></div>`}
+async function retryDemo(){try{await api('/api/demo/retry',{});go('/repo/demo/building')}catch(e){alert(e.message)}}
+async function addRepo(){const b=$('#gb');b.disabled=true;$('#err').textContent='';
+ try{const r=await api('/api/repos',{url:$('#url').value});go('/repo/'+r.id+'/building')}catch(e){$('#err').textContent=e.message;b.disabled=false}}
+async function building(rid){
+ const tick=async()=>{let r;try{r=await api('/api/repos/'+rid)}catch(e){clearInterval(S.timer);return go('/app')}
+  if(r.status==='ready'){clearInterval(S.timer);return go('/repo/'+rid)}
+  const idx={clone:0,parse:1,map:2,context:3}[r.stage]??0,rows=['Repository connected','Files parsed','Mapping relationships','Preparing AI context'];
+  $('#app').innerHTML=`<div class="shell">${side(S.user?wsNav('ws'):{items:[{t:'▦ Home',go:"go('/')"}]},S.user?wsCard():'<b>Analyzing the demo</b>')}<div class="main">${bar('Workspace')}<div class="page"><a class="mut" style="cursor:pointer" onclick="go('${S.user?'/app':'/'}')">← Back</a><div style="max-width:900px;margin-top:14px">${stepper(1)}
+  <h1>Turning code into context.</h1><p class="sub">We’re building a connected understanding of ${esc(r.owner)}/${esc(r.name)}.</p><div class="cols" style="max-width:none"><div class="card">
+  <div style="display:flex;justify-content:space-between"><b>⌥ ${esc(r.owner)} / ${esc(r.name)}</b><span class="badge">${esc(r.branch||'main')}</span></div>
+  ${r.status==='failed'?`<div class="card" style="padding:14px;margin-top:18px;border-color:#4a1d20"><b style="color:var(--bad)">Analysis failed</b><p class="mut">${esc(r.error)}</p><a class="btn" onclick="go('/')">Back to home</a> <a class="btn p" onclick="retryDemo()">Retry demo</a></div>`:
+  `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:18px"><div><b>Building dependency graph</b><div class="mut" style="font-size:12px">Connecting files, functions, and contributors</div></div><div class="bigp">${r.progress}%</div></div><div class="prog" style="height:6px"><div style="width:${r.progress}%"></div></div>
+  ${rows.map((t,i)=>`<div class="chk ${i<idx?'d':i==idx?'c':''}"><i>${i<idx?'✓':i==idx?'<span class="spin">◌</span>':'○'}</i>${t}</div>`).join('')}
+  <div style="border-top:1px solid var(--bd);margin-top:12px;padding-top:12px;display:flex;justify-content:space-between" class="mut"><span style="font-size:12px">You can return to your workspace while we finish.</span>${S.user?`<a style="color:var(--acc2);cursor:pointer" onclick="go('/app')">Return to workspace →</a>`:''}</div>`}</div>
+  <div class="card"><span style="color:var(--acc2);font-size:20px">✦</span><h3>Your code has a story.<br>We’re connecting it.</h3><p class="mut" style="font-size:13px">Each connection adds another layer of understanding.</p>${feats}</div></div></div></div></div></div>`;
+  if(r.status==='failed')clearInterval(S.timer)};
+ await tick();S.timer=setInterval(tick,1500)}
+
+function drawGraph(sel,g,mini){const el=$(sel);if(!el)return;const fg='#c9c9d4';
+ const cy=cytoscape({container:el,elements:g.elements,wheelSensitivity:.25,userZoomingEnabled:!mini,userPanningEnabled:!mini,boxSelectionEnabled:false,autoungrabify:!!mini,
+  style:[{selector:'node',style:{label:mini?'data(label)':'data(label)','font-size':mini?7:9,color:fg,'text-valign':'bottom','text-margin-y':3,width:mini?9:14,height:mini?9:14,'text-max-width':mini?54:90,'text-wrap':'ellipsis','background-color':'#6b7280'}},
+  ...Object.entries(COL).map(([t,c])=>({selector:`node[type="${t}"]`,style:{'background-color':c}})),{selector:'node[type="Developer"]',style:{width:mini?16:28,height:mini?16:28}},{selector:'node[type="File"]',style:{width:mini?12:20,height:mini?12:20}},{selector:'node[type="Commit"]',style:{width:9,height:9,'font-size':7}},
+  {selector:'edge',style:{width:1,'line-color':'#3a3a4c',opacity:.7,'curve-style':'bezier','target-arrow-shape':mini?'none':'triangle','target-arrow-color':'#3a3a4c','arrow-scale':.7}},
+  {selector:'edge[rel="CALLS"]',style:{'line-color':'#a78bfa','target-arrow-color':'#a78bfa',width:2}},{selector:'edge[rel="CO_CHANGED_WITH"]',style:{'line-style':'dashed','line-color':'#e0a030'}},
+  {selector:'.faded',style:{opacity:.08}},{selector:':selected',style:{'border-width':3,'border-color':'#a493f5'}}],
+  layout:{name:'cose',animate:false,randomize:true,nodeRepulsion:mini?5000:9000,idealEdgeLength:mini?38:70}});if(!mini)S.cy=cy;return cy}
+async function repoPage(rid,tab){
+ let r;try{r=await api('/api/repos/'+rid)}catch(e){return go(S.user?'/app':'/')}
+ if(r.status!=='ready')return go(`/repo/${rid}/building`);
+ const T={overview:['Repository overview','Understand the code. See the connections. Build with context.'],graph:['Graph explorer','Explore every relationship. Click a node for details.'],files:['File intelligence','Where change concentrates, and who works on it.'],devs:['Developer activity','Who contributes, and when.'],ai:['AI assistant','Ask anything about this repository.']}[tab];
+ const nav={title:'Workspace',items:[{t:'⌂ All repositories',go:`go('${S.user?'/app':'/'}')`},...[['overview','▦ Overview'],['graph','⌥ Graph Explorer'],['files','▤ File Intelligence'],['devs','◔ Developer Activity'],['ai','✦ AI Assistant']].map(([k,t])=>({t,go:`go('/repo/${rid}${k==='overview'?'':'/'+k}')`,on:k===tab}))]};
+ const m=await api(`/api/repos/${rid}/metrics`),t=m.totals,mxc=Math.max(...m.contributors.map(c=>c.commits),1),tl=m.timeline,mxt=Math.max(...tl.map(d=>d.n),1),w=100/Math.max(tl.length,1);
+ $('#app').innerHTML=`<div class="shell">${side(nav,`<b>Your codebase, mapped.</b><span class="mut">All systems up to date</span><div class="prog"><div style="width:100%"></div></div><span class="mut">${t.files} of ${t.files} files indexed</span>`)}
+ <div class="main" id="rp" data-tab="${tab}">${bar(`⌥ ${esc(r.owner)} <span class="mut">/</span> ${esc(r.name)} ${r.is_demo?'<span class="badge">Demo</span>':''} <span class="badge mono">⑂ ${esc(r.branch||'main')}</span>`,`<span class="ok">● Graph synced ${ago(r.analyzed)}</span><a class="btn" href="${esc(r.url.replace(/\.git$/,''))}" target="_blank" rel="noopener">View on GitHub ↗</a><div class="search"><input id="find" placeholder="Search repository…"></div>`)}
+ <div class="page"><h1>${T[0]}</h1><p class="sub">${T[1]}</p>
+ <div class="kpis">${[['Files',t.files],['Commits',t.commits],['Developers',t.developers],['Relationships',m.relationships]].map(([k,v])=>`<div class="card kpi"><div class="mut" style="font-size:12px">${k}</div><div class="v">${v.toLocaleString()}</div>${k==='Commits'?`<div class="s"><span style="color:var(--ok)">+${m.lines_added}</span> / <span style="color:var(--bad)">−${m.lines_deleted}</span> lines</div>`:''}</div>`).join('')}</div>
+ <div class="gridg"><div class="card" id="gc" style="overflow:hidden"><div class="gh"><b>⌥ Codebase graph</b><span class="badge" id="nn"></span><span style="flex:1"></span><select id="view"><option value="all">All relationships</option><option value="structure">Code structure</option><option value="history">Commit history</option></select><button class="btn" id="fsb" style="padding:4px 9px">⛶</button></div><div id="cy"></div>
+ <div class="leg"><span>${Object.entries(COL).filter(([k])=>k!=='Directory').map(([k,c])=>`<span style="margin-right:12px"><i style="background:${c}"></i>${k}</span>`).join('')}</span><span>Select a node to explore its connections</span></div></div>
+ <div class="card" id="det"><div class="up">Node details</div><p class="mut">Click any node to see ownership, recent commits and dependencies.</p></div></div>
+ <div class="card tbl fil"><div class="gh"><b>Files by change frequency</b></div><table><tr><th>File</th><th>Commits</th><th>Authors</th><th>Lines churned</th><th>Last changed</th></tr>${m.hotspots.map(h=>`<tr><td class="mono">${esc(h.file)}</td><td>${h.commits}</td><td>${h.authors}</td><td>${h.lines_churned}</td><td class="mut">${esc((h.last_changed||'').slice(0,10))}</td></tr>`).join('')}</table></div>
+ <div class="card tbl dev" style="padding:16px"><b>Contributors</b><div class="bars" style="margin:10px 0 22px">${m.contributors.map(c=>`<div class="r"><b>${esc(c.name)}</b><div style="width:${Math.max(3,55*c.commits/mxc)}%"></div><span class="mut">${c.commits} commits</span></div>`).join('')}</div>
+ <b>Commit activity</b>${tl.length?`<svg viewBox="0 0 100 40" preserveAspectRatio="none" style="width:100%;height:120px;margin-top:8px">${tl.map((d,i)=>`<rect x="${i*w+w*.1}" width="${w*.8}" y="${40-36*d.n/mxt}" height="${36*d.n/mxt}" fill="#7c6ae0" rx=".6"><title>${d.day}: ${d.n}</title></rect>`).join('')}</svg>`:''}</div>
+ <div class="card asst"><div class="gh"><b>✦ Repository assistant</b><span class="badge">AI</span><span style="flex:1"></span><span class="mut" style="font-size:12px;cursor:pointer" onclick="settings()">⚙ ${LLM().api_key||LLM().base_url?'Model: '+esc(LLM().model||LLM().provider):'Add your API key'}</span></div><div id="msgs"></div><div class="chips" id="chips"></div>
+ <div class="ask"><input id="q" placeholder="Ask anything about ${esc(r.name)}…" onkeydown="if(event.key==='Enter')ask('${rid}')"><button class="btn p" onclick="ask('${rid}')">↑</button></div></div></div></div></div>`;
+ S.hist=[];const load=async()=>{const g=await api(`/api/repos/${rid}/graph?view=${$('#view').value}`);$('#nn').textContent=g.elements.filter(e=>!e.data.source).length+' nodes';const cy=drawGraph('#cy',g);
+  cy.on('tap','node',e=>pick(rid,e.target));cy.on('tap',e=>{if(e.target===cy)cy.elements().removeClass('faded')});return g};
+ const g=await load();$('#view').onchange=load;
+ $('#fsb').onclick=()=>{$('#gc').classList.toggle('fs');setTimeout(()=>{S.cy.resize();S.cy.fit(undefined,30)},50)};
+ $('#find').oninput=e=>{const q=e.target.value.toLowerCase(),cy=S.cy;cy.elements().removeClass('faded');if(q){const hit=cy.nodes().filter(n=>n.data('label').toLowerCase().includes(q));cy.elements().difference(hit.closedNeighborhood()).addClass('faded')}};
+ const fn=(g.elements.find(e=>e.data.type==='Function')||{data:{}}).data.label,top=(m.hotspots[0]||{}).file;
+ say('a',`Graph for <b>${esc(r.name)}</b> is ready. Ask about ownership, history, impact of a change, or hotspots.`,true);
+ $('#chips').innerHTML=['Give me an overview of this repo',top?`Who owns ${top}?`:'Who are the main contributors?',fn?`What depends on ${fn}?`:'Which files are riskiest?'].map(q=>`<button class="btn">${esc(q)}</button>`).join('');
+ document.querySelectorAll('#chips .btn').forEach(b=>b.onclick=()=>ask(rid,b.textContent))}
+const tool=(rid,n,a)=>api(`/api/repos/${rid}/tools/${n}`,{arguments:a});
+async function pick(rid,n){const d=n.data(),cy=S.cy,box=$('#det');cy.elements().addClass('faded');n.closedNeighborhood().removeClass('faded');
+ const head=`<div class="up">Node details</div><h3 style="margin:8px 0 2px">${esc(d.label)} <span class="badge" style="float:right">${d.type}</span></h3><div class="mono mut">${esc(d.key)}</div>`;box.innerHTML=head+'<p class="mut">Loading…</p>';let h=head;
+ try{if(d.type==='File'){const [o,hi,co]=await Promise.all([tool(rid,'get_file_owners',{path:d.key,limit:3}),tool(rid,'get_file_history',{path:d.key,limit:4}),tool(rid,'get_co_changed_files',{path:d.key,limit:3})]);
+   h+=`<h4>Ownership</h4>`+(o.owners||[]).map(x=>`<div class="it"><b>${esc(x.developer)}</b> · ${x.commits} commits (${x.share_of_commits_pct}%)</div>`).join('')+`<h4>Recent commits</h4>`+(hi.commits||[]).map(c=>`<div class="it"><b>${esc(c.message)}</b><br><span class="mono">${c.sha}</span> · ${esc(c.author)}</div>`).join('')+((co.co_changed||[]).length?`<h4>Changes together with</h4>`+co.co_changed.map(x=>`<div class="it mono">${esc(x.file)} · ${x.times_changed_together}×</div>`).join(''):'')}
+  else if(d.type==='Function'){const [c,e]=await Promise.all([tool(rid,'get_function_dependencies',{function_name:d.label,direction:'callers'}),tool(rid,'get_function_dependencies',{function_name:d.label,direction:'callees'})]);
+   h+=`<div class="it">${esc(c.function?.signature||'')} · lines ${c.function?.start_line}–${c.function?.end_line}</div><h4>Impacted if changed</h4>`+((c.results||[]).map(x=>`<div class="it"><b>${esc(x.name)}</b> · hop ${x.distance}</div>`).join('')||'<div class="it">No callers</div>')+`<h4>Depends on</h4>`+((e.results||[]).map(x=>`<div class="it"><b>${esc(x.name)}</b></div>`).join('')||'<div class="it">No callees</div>')}
+  else if(d.type==='Commit'){const c=await tool(rid,'explain_commit',{sha:d.key});h+=`<div class="it"><b>${esc(c.message)}</b></div><div class="it">${esc(c.author)} · ${esc((c.date||'').slice(0,16).replace('T',' '))}</div>`+(c.files||[]).map(f=>`<div class="it mono">${esc(f.path)} +${f.added}/−${f.deleted}</div>`).join('')}
+  else h+=`<div class="it">${n.neighborhood('node').length} connected nodes in view</div>`}catch(e){h+=`<p class="mut">${esc(e.message)}</p>`}box.innerHTML=h}
+function say(role,html,raw){const d=document.createElement('div');d.className='m '+role;d.innerHTML=raw?html:esc(html).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`]+)`/g,'<code>$1</code>');$('#msgs').append(d);$('#msgs').scrollTop=1e9;return d}
+async function ask(rid,text){text=(text||$('#q').value).trim();if(!text)return;$('#q').value='';say('u',text);const w=say('a','Thinking…',true),c=LLM();
+ try{const r=c.mode==='local'?await askWithBrowserOllama(rid,text,c):await api(`/api/repos/${rid}/chat`,{message:text,history:S.hist,...c});S.hist.push({role:'user',content:text},{role:'assistant',content:r.answer});
+  w.innerHTML=esc(r.answer).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`]+)`/g,'<code>$1</code>')+'<div>'+r.tools_used.map(t=>`<span class="chip" title="${esc(JSON.stringify(t.args))}">${t.ok?'✓':'✗'} ${t.tool}</span>`).join('')+'</div>'}
+ catch(e){w.textContent=e.message;if(e.status===400)settings()}$('#msgs').scrollTop=1e9}
+
+// Local mode runs inference in the visitor's browser against Ollama on their own computer.
+// Repository tools remain authenticated server calls; only prompts/tool results cross this boundary.
+async function askWithBrowserOllama(rid,text,c){
+ const base=(c.base_url||'http://localhost:11434/v1').replace(/\/$/,''),model=c.model;
+ const cfg=await api(`/api/repos/${rid}/assistant-schema`);
+ const messages=[{role:'system',content:cfg.system},...S.hist.slice(-8),{role:'user',content:text}];
+ const trace=[];
+ for(let step=0;step<6;step++){
+  let response;
+  try{response=await fetch(base+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer ollama'},body:JSON.stringify({model,messages,tools:cfg.tools,tool_choice:'auto',stream:false})})}
+  catch(e){throw new Error('Cannot connect to Ollama from this browser. Make sure Ollama is running and its OLLAMA_ORIGINS setting includes this website origin. '+e.message)}
+  if(!response.ok)throw new Error('Ollama error '+response.status+': '+(await response.text()).slice(0,300));
+  const payload=await response.json(),msg=payload.choices?.[0]?.message;if(!msg)throw new Error('Ollama returned an unexpected response. Check the model and Ollama version.');
+  messages.push(msg);
+  if(!msg.tool_calls?.length)return {answer:msg.content||'The model returned an empty response.',tools_used:trace};
+  for(const call of msg.tool_calls){
+   const name=call.function?.name;let args={};try{args=JSON.parse(call.function?.arguments||'{}')}catch{}
+   let result;try{result=await api(`/api/repos/${rid}/tools/${encodeURIComponent(name)}`,{arguments:args});trace.push({tool:name,args,ok:true})}
+   catch(e){result={error:e.message};trace.push({tool:name,args,ok:false})}
+   messages.push({role:'tool',tool_call_id:call.id,content:JSON.stringify(result).slice(0,6000)});
+  }
+ }
+ return {answer:'I reached the tool-call limit before finishing. Try a narrower question.',tools_used:trace};
+}
+
+function settings(){
+ const c={mode:'cloud',provider:'openai',api_key:'',model:'',base_url:'',...LLM()},d=document.createElement('div');d.className='modal';
+ const presets={openai:{label:'OpenAI',model:'gpt-4o-mini',url:'https://api.openai.com/v1',hint:'Use an API key from your OpenAI account.'},gemini:{label:'Google Gemini',model:'gemini-2.5-flash',url:'https://generativelanguage.googleapis.com/v1beta/openai',hint:'Use a Gemini API key from Google AI Studio.'},anthropic:{label:'Anthropic Claude',model:'claude-sonnet-4-5',url:'',hint:'Use an API key from Anthropic Console.'},openrouter:{label:'OpenRouter',model:'openai/gpt-4o-mini',url:'https://openrouter.ai/api/v1',hint:'Choose from models available through OpenRouter.'},groq:{label:'Groq',model:'llama-3.3-70b-versatile',url:'https://api.groq.com/openai/v1',hint:'Use an API key from Groq Console.'}};
+ d.innerHTML=`<div class="card">
+ <div class="ai-head"><div><h3 style="margin:0;font-size:19px">AI assistant settings</h3><p class="ai-sub">Choose where RepoChronicle runs its AI model.</p></div><button class="btn" id="x" aria-label="Close">✕</button></div>
+ <div class="ai-modes"><button class="ai-mode" id="cloudMode"><span style="font-size:20px">☁</span><span><strong>Cloud API</strong><small>OpenAI, Gemini, Claude and more</small></span></button><button class="ai-mode" id="localMode"><span style="font-size:20px">⌘</span><span><strong>Local model</strong><small>Run Ollama on your computer</small></span></button></div>
+ <div id="cloudFields" class="ai-section"><label for="provider">AI provider</label><select id="provider"><option value="openai">OpenAI</option><option value="gemini">Google Gemini</option><option value="anthropic">Anthropic Claude</option><option value="openrouter">OpenRouter</option><option value="groq">Groq</option></select><p class="ai-hint" id="providerHint"></p>
+ <label for="apiKey">API key</label><div style="display:flex;gap:8px"><input id="apiKey" type="password" placeholder="Paste your provider API key" autocomplete="off"><button class="btn" id="toggleKey" type="button">Show</button></div>
+ <label for="model">Model</label><input id="model" placeholder="Enter model identifier"><p class="ai-hint">Use the exact model ID supported by your provider. Defaults are suggestions and may change.</p>
+ <div id="baseWrap"><label for="baseUrl">API endpoint</label><input id="baseUrl" placeholder="Provider API endpoint"><p class="ai-hint">Usually filled automatically. Change only if you use a custom compatible endpoint.</p></div></div>
+ <div id="localFields" class="ai-section" style="display:none"><div style="font-size:13px;font-weight:600">Connect to Ollama on your computer</div><p class="ai-hint">With a hosted RepoChronicle, the browser connects directly to Ollama running on this user's computer. Your RepoChronicle server does not connect to localhost.</p><div class="ai-note"><b>1. Install and start Ollama</b><br><a href="https://ollama.com/download" target="_blank" rel="noopener" style="color:var(--acc2)">Download Ollama ↗</a><br><br><b>2. Allow this website to access Ollama</b><br>Set <code>OLLAMA_ORIGINS</code> to your RepoChronicle website origin and restart Ollama. Example: <code>https://your-domain.com</code>.<br><br><b>3. Choose any tool-capable model</b><br>Enter a model name from the <a href="https://ollama.com/search?c=tools" target="_blank" rel="noopener" style="color:var(--acc2)">Ollama tool-capable model library</a>, then download it here. Model availability and tool support depend on the model/version.</div>
+ <label for="ollamaUrl">Ollama running on your computer</label><input id="ollamaUrl" placeholder="http://localhost:11434"><p class="ai-hint">The browser connects directly to this address on the visitor's computer. Do not add <code>/v1</code>; RepoChronicle uses Ollama's native model-management API.</p>
+ <label for="ollamaModel">Model name</label><input id="ollamaModel" list="ollamaModels" placeholder="e.g. qwen2.5:7b, llama3.1:8b, or another tool-capable model"><datalist id="ollamaModels"></datalist><p class="ai-hint">You are not restricted to a preset model. Enter any model available in Ollama; it must support tool/function calling to use RepoChronicle's repository tools.</p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" id="refreshOllama" type="button">Refresh installed models</button><button class="btn" id="pullOllama" type="button">Download model</button><button class="btn" id="testOllama" type="button">Test model</button></div><div class="ai-hint" id="ollamaTestStatus" style="margin-top:10px;white-space:pre-wrap"></div></div>
+ <div class="ai-note">Your API key is currently saved in this browser's local storage and sent with each chat request. Do not use a shared or public computer for personal API keys.</div>
+ <div class="ai-status" id="aiStatus"></div><div class="ai-actions"><button class="btn" id="cancel">Cancel</button><button class="btn p" id="save">Save settings</button></div>
+ </div>`;
+ document.body.append(d);
+ const $d=id=>d.querySelector('#'+id), mode=()=>{const local=c.mode==='local';$d('cloudMode').classList.toggle('active',!local);$d('localMode').classList.toggle('active',local);$d('cloudFields').style.display=local?'none':'block';$d('localFields').style.display=local?'block':'none'};
+ const provider=()=>{const p=$d('provider').value,x=presets[p];$d('providerHint').textContent=x.hint;$d('model').value=c.provider===p&&c.model?c.model:x.model;$d('baseUrl').value=(c.provider===p&&c.base_url)?c.base_url:x.url;$d('baseWrap').style.display=p==='anthropic'?'none':'block'};
+ $d('provider').value=presets[c.provider]?c.provider:'openai';$d('apiKey').value=c.api_key||'';$d('model').value=c.model||presets[$d('provider').value].model;$d('baseUrl').value=c.base_url||presets[$d('provider').value].url;$d('ollamaUrl').value=c.mode==='local'?(c.base_url||'http://localhost:11434/v1'):'http://localhost:11434/v1';$d('ollamaModel').value=c.mode==='local'?(c.model||''):'';
+ // Keep the user's saved model when reopening the currently selected provider.
+ $d('provider').onchange=()=>{c.provider=$d('provider').value;c.model='';c.base_url='';provider()};$d('cloudMode').onclick=()=>{c.mode='cloud';mode()};$d('localMode').onclick=()=>{c.mode='local';mode()};
+ $d('toggleKey').onclick=()=>{$d('apiKey').type=$d('apiKey').type==='password'?'text':'password';$d('toggleKey').textContent=$d('apiKey').type==='password'?'Show':'Hide'};
+ const close=()=>d.remove();$d('x').onclick=close;$d('cancel').onclick=close;
+ // Restore provider-specific values without exposing unrelated settings.
+ if(c.provider==='openai'||c.provider==='gemini'||c.provider==='openrouter'||c.provider==='groq')$d('baseUrl').value=c.base_url||presets[c.provider].url;
+ const ollamaRoot=()=>{let v=$d('ollamaUrl').value.trim().replace(/\/$/,'');return v.replace(/\/v1$/,'')};
+ const ollamaFetch=async(path,options={})=>{let r;try{r=await fetch(ollamaRoot()+path,{...options,headers:{...(options.headers||{}),'Content-Type':'application/json'}})}catch(e){throw new Error('Cannot reach Ollama. Make sure it is running and OLLAMA_ORIGINS includes this website origin. '+e.message)}if(!r.ok)throw new Error('Ollama returned HTTP '+r.status+': '+(await r.text()).slice(0,240));return r};
+ const loadOllamaModels=async()=>{const r=await ollamaFetch('/api/tags');const data=await r.json();const names=(data.models||[]).map(x=>x.name).filter(Boolean);$d('ollamaModels').innerHTML=names.map(n=>`<option value="${String(n).replace(/&/g,'&amp;').replace(/\"/g,'&quot;')}"></option>`).join('');return names};
+ $d('refreshOllama').onclick=async()=>{const status=$d('ollamaTestStatus');status.textContent='Loading installed models…';status.style.color='var(--mut)';try{const names=await loadOllamaModels();status.textContent=names.length?'Installed models: '+names.join(', '):'Ollama is running, but no models are installed yet. Enter a model name and choose Download model.';status.style.color='var(--ok)'}catch(e){status.textContent=e.message;status.style.color='var(--bad)'}};
+ $d('pullOllama').onclick=async()=>{const status=$d('ollamaTestStatus'),model=$d('ollamaModel').value.trim();if(!model){status.textContent='Enter the exact Ollama model name or tag you want to download.';status.style.color='var(--bad)';return}const btn=$d('pullOllama');btn.disabled=true;status.textContent='Starting download for '+model+'…';status.style.color='var(--mut)';try{const response=await ollamaFetch('/api/pull',{method:'POST',body:JSON.stringify({name:model,stream:true})});const reader=response.body.getReader(),decoder=new TextDecoder();let buffer='',last='';while(true){const {value,done}=await reader.read();if(done)break;buffer+=decoder.decode(value,{stream:true});const lines=buffer.split('\n');buffer=lines.pop();for(const line of lines){if(!line.trim())continue;let item;try{item=JSON.parse(line)}catch{continue}last=item.status||last;if(item.total&&item.completed){const pct=Math.round(item.completed/item.total*100);status.textContent=`${last} · ${pct}%`}else status.textContent=last;if(item.error)throw new Error(item.error)}}await loadOllamaModels();status.textContent='Downloaded '+model+'. Now test it to verify tool-calling support.';status.style.color='var(--ok)'}catch(e){status.textContent=e.message;status.style.color='var(--bad)'}finally{btn.disabled=false}};
+ $d('testOllama').onclick=async()=>{const status=$d('ollamaTestStatus'),model=$d('ollamaModel').value.trim();status.textContent='Checking Ollama and model capabilities…';status.style.color='var(--mut)';try{if(!model)throw new Error('Enter a model name first.');const names=await loadOllamaModels();if(!names.some(n=>n===model||n.split(':')[0]===model.split(':')[0]))throw new Error('Model is not installed. Download it first or choose one from the installed-model list.');const r=await ollamaFetch('/api/show',{method:'POST',body:JSON.stringify({name:model})});const info=await r.json();const caps=info.capabilities||[];if(!caps.includes('tools')){status.textContent='Model is installed, but Ollama did not report tool-calling capability for it. Choose a model tagged for tools in the Ollama library.';status.style.color='var(--bad)';return}status.textContent='Ready · '+model+' supports tool calling.';status.style.color='var(--ok)'}catch(e){status.textContent=e.message;status.style.color='var(--bad)'}};
+ $d('save').onclick=()=>{let out;if(c.mode==='local'){const url=$d('ollamaUrl').value.trim(),model=$d('ollamaModel').value.trim();if(!url||!model){$d('aiStatus').className='ai-status err';$d('aiStatus').textContent='Enter the Ollama address and choose an installed tool-capable model.';return}out={mode:'local',provider:'openai',api_key:'',model,base_url:url.replace(/\/$/,'').replace(/\/v1$/,'')+'/v1'}}
+ else{const p=$d('provider').value,key=$d('apiKey').value.trim(),model=$d('model').value.trim();if(!key){$d('aiStatus').className='ai-status err';$d('aiStatus').textContent='Enter an API key for the selected provider.';return}if(!model){$d('aiStatus').className='ai-status err';$d('aiStatus').textContent='Enter a model name.';return}out={mode:'cloud',provider:p,api_key:key,model,base_url:p==='anthropic'?'':$d('baseUrl').value.trim()}}
+ localStorage.setItem('rc_llm',JSON.stringify(out));close();route()};
+ mode();if(c.mode==='cloud')provider();
+}
+
+async function boot(){try{const m=await api('/api/me');S.user=m.user;S.gh=m.github_login_enabled}catch(e){}}
+async function handleAuthCallback(){const h=location.hash.slice(1);if(!h)return false;const p=new URLSearchParams(h);const oauthError=p.get('error_description')||p.get('error');if(oauthError){history.replaceState(null,'',location.pathname+location.search+'#/login');alert('GitHub sign-in failed: '+oauthError);return true}const token=p.get('access_token');if(!token)return false;try{await api('/api/auth/session',{access_token:token,provider_token:p.get('provider_token')||''});history.replaceState(null,'',location.pathname+location.search+'#/app');await boot();go('/app');return true}catch(e){history.replaceState(null,'',location.pathname+location.search+'#/login');alert(e.message);return true}}
+async function route(){clearInterval(S.timer);const p=(location.hash.slice(1)||'/').split('/').filter(Boolean),[a,b,c]=p;
+ try{if(!a)return landing();if(a==='login'||a==='signup')return authPage(a);
+  if(a==='app'||a==='connect'){if(!S.user)return go('/login');return a==='app'?workspace():connect()}
+  if(a==='repo'&&b){if(c==='building')return building(b);return repoPage(b,['graph','files','devs','ai'].includes(c)?c:'overview')}
+  landing()}catch(e){$('#app').innerHTML=`<div class="page"><p class="mut">Something went wrong: ${esc(e.message)}</p><a class="btn" onclick="go('/')">Home</a></div>`}}
+window.onhashchange=route;boot().then(async()=>{if(!(await handleAuthCallback()))route()});
+</script>
+</body>
+</html>
