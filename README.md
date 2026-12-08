@@ -4,7 +4,7 @@
 
 ### Understand any codebase. Instantly.
 
-RepoChronicle is a codebase intelligence platform that converts GitHub repositories into interactive knowledge graphs, helping developers understand code structure, dependencies, ownership and development history through an AI assistent.
+RepoChronicle is a codebase intelligence platform that converts GitHub repositories into interactive knowledge graphs, helping developers understand code structure, dependencies, ownership, and development history through an AI assistant.
 
 ## Live Demo
 
@@ -57,7 +57,6 @@ RepoChronicle/
 ├── requirements.txt
 ├── Dockerfile
 └── README.md
-```
 
 ## Run Locally
 
