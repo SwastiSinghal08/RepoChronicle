@@ -9,7 +9,7 @@ RepoChronicle is a codebase intelligence platform that converts GitHub repositor
 ## Live Demo
 
 
-**[Open RepoChronicle](YOUR_DEPLOYED_WEBSITE_URL)**
+**[Open RepoChronicle]( https://repochronicle.onrender.com)**
 
 You can sign up, connect a GitHub repository, generate its knowledge graph and explore the codebase using the AI assistant.
 
