@@ -1,6 +1,6 @@
-"""RepoChronicle server: accounts, per-user repositories, graph-building jobs, graph/metrics/chat APIs.
+"""RepoChronicle server: Supabase PostgreSQL metadata, per-user repositories, graph-building jobs, graph/metrics/chat APIs.
 Run with ONE worker (single graph-database thread + in-process job state)."""
-import base64, hashlib, hmac, json, os, re, secrets, shutil, sqlite3, subprocess, threading, time, uuid, zipfile, tempfile
+import base64, hashlib, hmac, json, os, re, secrets, shutil, subprocess, threading, time, uuid, zipfile, tempfile
 from collections import Counter, defaultdict, deque
 from pathlib import Path
 from typing import Literal
@@ -13,11 +13,13 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 import build_graph, tools
+from database import sql, init_db
+from storage import SB_STORAGE, persist_graph, restore_graph, storage_key as sb_storage_key, delete_graph
 import os
 from dotenv import load_dotenv
 load_dotenv()
 E = os.environ.get
-DATA = Path(E("DATA_DIR", "./data")); GRAPHS, REPOS, DB = DATA / "graphs", DATA / "repos", DATA / "app.db"
+DATA = Path(E("DATA_DIR", "./data")); GRAPHS, REPOS = DATA / "graphs", DATA / "repos"
 for d in (GRAPHS, REPOS):
     d.mkdir(parents=True, exist_ok=True)
 DEMO_URL = E("DEMO_REPO_URL", "https://github.com/SwastiSinghal08/HTTP-SERVER-.git")
@@ -33,24 +35,9 @@ SB_STORAGE = bool(SB_URL and SB_SERVICE)
 app = FastAPI(title="RepoChronicle")
 
 
-# ---------------------------------------------------------------- storage (SQLite: accounts + repo metadata)
-def sql(q, *a, one=False):
-    c = sqlite3.connect(DB, timeout=15); c.row_factory = sqlite3.Row
-    try:
-        cur = c.execute(q, a); c.commit()
-        rows = [dict(r) for r in cur.fetchall()] if cur.description else []
-        return (rows[0] if rows else None) if one else rows
-    finally:
-        c.close()
-
-
-def init_db():
-    sql("CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY, email TEXT UNIQUE, pw TEXT, gh_login TEXT, gh_token TEXT, created REAL)")
-    sql("CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, user_id TEXT, created REAL)")
-    sql("CREATE TABLE IF NOT EXISTS repos(id TEXT PRIMARY KEY, user_id TEXT, url TEXT, name TEXT, owner TEXT, status TEXT, "
-        "stage TEXT, progress INTEGER, error TEXT, stats TEXT, language TEXT, branch TEXT, analyzed REAL, created REAL)")
-
-
+# ---------------------------------------------------------------- persistent application database (Supabase PostgreSQL)
+# All user/session/repository metadata is stored in Supabase PostgreSQL.
+# The local DATA_DIR is only a temporary workspace/cache for Relate graph files.
 # ---------------------------------------------------------------- Supabase Auth + private graph-object storage
 def sb_headers(service=False):
     key = SB_SERVICE if service else SB_ANON
@@ -70,60 +57,6 @@ def sb_auth(path, payload):
         raise HTTPException(r.status_code if r.status_code < 500 else 502, msg or "Supabase authentication failed.")
     return r.json()
 
-
-def sb_storage_key(rid):
-    row = sql("SELECT user_id FROM repos WHERE id=?", rid, one=True)
-    owner = (row or {}).get("user_id") or "public-demo"
-    return f"{owner}/{rid}/graph.zip"
-
-
-def pack_graph(rid):
-    files = list(GRAPHS.glob(f"{rid}.rl*"))
-    if not files:
-        raise RuntimeError("Relate graph store was not created.")
-    tmp = GRAPHS / f".{rid}.upload.zip"
-    with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
-        for f in files:
-            if f.is_file(): z.write(f, f.name)
-            elif f.is_dir():
-                for child in f.rglob("*"):
-                    if child.is_file(): z.write(child, str(child.relative_to(GRAPHS)))
-    return tmp
-
-
-def persist_graph(rid):
-    if not SB_STORAGE: return
-    archive = pack_graph(rid)
-    try:
-        key = sb_storage_key(rid)
-        headers = {"apikey": SB_SERVICE, "Authorization": f"Bearer {SB_SERVICE}", "Content-Type": "application/zip", "x-upsert": "true"}
-        r = httpx.post(f"{SB_URL}/storage/v1/object/{SB_BUCKET}/{key}", headers=headers, content=archive.read_bytes(), timeout=120)
-        if r.is_error: raise RuntimeError(f"Supabase Storage upload failed ({r.status_code}): {r.text[:250]}")
-    finally:
-        archive.unlink(missing_ok=True)
-
-
-def restore_graph(rid):
-    if any(GRAPHS.glob(f"{rid}.rl*")): return True
-    if not SB_STORAGE: return False
-    key = sb_storage_key(rid)
-    headers = {"apikey": SB_SERVICE, "Authorization": f"Bearer {SB_SERVICE}"}
-    r = httpx.get(f"{SB_URL}/storage/v1/object/{SB_BUCKET}/{key}", headers=headers, timeout=120)
-    if r.status_code == 404: return False
-    if r.is_error: raise HTTPException(502, f"Supabase Storage download failed ({r.status_code}).")
-    tmp = GRAPHS / f".{rid}.download.zip"
-    tmp.write_bytes(r.content)
-    try:
-        with zipfile.ZipFile(tmp) as z:
-            for name in z.namelist():
-                # Only allow graph files belonging to this repository ID.
-                target = Path(name)
-                if target.is_absolute() or ".." in target.parts: raise RuntimeError("Unsafe graph archive path.")
-                if not (name.startswith(rid + ".rl") or name.startswith(rid + ".rl/")):
-                    raise RuntimeError("Unexpected file in graph archive.")
-            z.extractall(GRAPHS)
-    finally: tmp.unlink(missing_ok=True)
-    return True
 
 # ---------------------------------------------------------------- auth
 def hash_pw(p, salt=None):
@@ -297,7 +230,7 @@ def open_graph(rid, u):
     if r["status"] != "ready":
         raise HTTPException(409, "This repository is still being analyzed.")
     try:
-        if not restore_graph(rid):
+        if not restore_graph(rid, GRAPHS):
             raise HTTPException(404, "The saved graph store is missing. Re-analyze this repository.")
     except httpx.HTTPError as e:
         raise HTTPException(502, f"Could not restore graph from Supabase: {type(e).__name__}")
@@ -326,7 +259,7 @@ def run_job(rid, token=None):
         for f in GRAPHS.glob(f"{rid}.rl*"):
             shutil.rmtree(f) if f.is_dir() else f.unlink()
         stats = build_graph.build(dest, str(store), progress=lambda s, pc: upd(stage=s, progress=pc))
-        persist_graph(rid)
+        persist_graph(rid, GRAPHS)
         upd(status="ready", stage="done", progress=100, stats=json.dumps(stats), analyzed=time.time(), error=None)
     except Exception as e:
         upd(status="failed", error=str(e)[:300])
@@ -375,11 +308,11 @@ def delete_repo(rid: str, u=Depends(user_req)):
     tools.run_exclusive(lambda: tools.close_graph(str(GRAPHS / f"{rid}.rl")))
     for f in GRAPHS.glob(f"{rid}.rl*"):
         shutil.rmtree(f) if f.is_dir() else f.unlink()
-    if SB_STORAGE:
-        key = sb_storage_key(rid)
-        headers = {"apikey": SB_SERVICE, "Authorization": f"Bearer {SB_SERVICE}"}
-        try: httpx.delete(f"{SB_URL}/storage/v1/object/{SB_BUCKET}/{key}", headers=headers, timeout=20)
-        except httpx.HTTPError: pass
+    try:
+        delete_graph(rid)
+    except HTTPException:
+        # Metadata deletion should not silently claim success if object cleanup fails.
+        raise
     sql("DELETE FROM repos WHERE id=?", rid)
     return {"ok": True}
 
@@ -405,7 +338,7 @@ def startup():
     d = sql("SELECT status FROM repos WHERE id='demo'", one=True)
     local_demo = any(GRAPHS.glob("demo.rl*"))
     if d["status"] == "ready" and not local_demo and SB_STORAGE:
-        try: local_demo = restore_graph("demo")
+        try: local_demo = restore_graph("demo", GRAPHS)
         except Exception: local_demo = False
     if d["status"] != "ready" or not local_demo:
         sql("UPDATE repos SET status='running', stage='clone', progress=2, error=NULL WHERE id='demo'")

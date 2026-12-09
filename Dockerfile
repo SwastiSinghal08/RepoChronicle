@@ -3,7 +3,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends git ca-certific
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
-COPY server.py tools.py build_graph.py ./
+COPY server.py tools.py build_graph.py database.py storage.py ./
 COPY static ./static
 ENV DATA_DIR=/data
 VOLUME /data
