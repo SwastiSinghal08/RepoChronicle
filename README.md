@@ -58,6 +58,18 @@ RepoChronicle/
 ├── Dockerfile
 └── README.md
 
+## How It Uses Relate
+
+RepoChronicle uses Relate in Directory mode to represent files, functions, developers and commits as an interconnected knowledge graph. It enables graph-based exploration of dependencies, code ownership and development history.
+
+## Architecture & Persistence
+
+Python and FastAPI handle repository analysis and graph queries. Relate stores the knowledge graph, while Supabase PostgreSQL stores user, session and repository metadata. Graph archives are stored in Supabase Storage and restored when needed, allowing persistence across Render redeployments.
+
+## AI Assistant
+
+The AI assistant uses backend tools to query the Relate graph for file ownership, function dependencies, commit history, hotspots and co-changed files, providing repository-specific answers through natural-language questions.
+
 ## Run Locally
 
 ### Prerequisites
