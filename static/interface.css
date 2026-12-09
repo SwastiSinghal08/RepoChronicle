@@ -1,0 +1,30 @@
+:root{--bg:#080f1a;--side:#0a1421;--card:#101e2e;--card2:#15263a;--bd:#283d50;--fg:#ebf5ff;--mut:#a4b6ca;--dim:#859cb4;--acc:#54e2d5;--acc2:#87e9e3;--ok:#7be6b4;color-scheme:dark}
+body{background:radial-gradient(ellipse at 80% 0%,#132841,transparent 60%),var(--bg);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.brand{font-size:18px;letter-spacing:-.055em}.logo{border-color:#295366}.side{background:linear-gradient(165deg,#112334,#09121e 65%);padding:20px 14px}.side>.up,.up,.pill,.badge,.preview-head span{font-family:var(--mono)}.side>.up,.up{letter-spacing:.14em;color:#8daabe}.ws,.sidecard,.card{background:linear-gradient(125deg,#132335,#0e1928);border-color:var(--bd)}.ws{margin-top:22px}.nav a{padding:10px 12px}.nav a.on,.ai-mode.active{color:#b4fff2;border-color:#346d72;background:#12343c;box-shadow:inset 2px 0 var(--acc)}.nav a:hover,.bot a:hover{background:#192c3c}.bar,.top{background:#0c1724ed;border-color:#223749}.bar{flex-wrap:wrap}.page{padding-top:30px}.page h1,.hero h1,.auth h2{letter-spacing:-.055em}.page h1{font-size:clamp(32px,3vw,46px);line-height:1.15}.sub{margin:9px 0 24px}.gh,.preview-head{background:#122435;padding:12px 16px}.gh b,.preview-head b{letter-spacing:-.025em}.badge{background:#102a35;color:#a2d4dc;border-color:#2c4959}.btn,input,select{border-radius:7px}.btn.p,.btn.p:hover{color:#062325;border-color:#76f2dd;background:linear-gradient(110deg,#87f0d4,#49d9e2)}.btn:hover{border-color:#70adaf}.btn:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}input,select{background:#0a1725}.kpi .v{font-family:var(--mono);color:#b2f5ea}.prog div,.bars .r div{background:linear-gradient(90deg,#4dc7cf,#8aa4ff)}.leg{background:#0d1926;flex-wrap:wrap}.graph-labels span{background:#07121cd9;color:#deefff}
+:is([data-tab=graph],[data-tab=overview]) #cy,.hero-preview,.mini{background-color:#091523;background-image:radial-gradient(#344c5e 0.85px,transparent 1px),radial-gradient(ellipse at 55% 42%,#112c3b,transparent 70%);background-size:20px 20px,100% 100%}
+#det{align-self:start;padding:20px;overflow-wrap:anywhere}.inventory{margin:14px 0 22px;border-bottom:1px solid var(--bd);padding-bottom:14px}.inventory>div{display:flex;align-items:center;gap:9px;padding:5px 0}.inventory i{width:7px;height:7px;border-radius:50%}.inventory b{margin-left:auto;font-family:var(--mono);font-weight:500;color:#c0d3de}
+.hero{padding-block:clamp(40px,7vw,95px)}.hero h1{font-size:clamp(42px,5vw,72px);line-height:1.02}.hero-preview{display:block;border:1px solid #31545f;border-radius:14px;overflow:hidden}.preview-head{display:flex;justify-content:space-between;border-bottom:1px solid var(--bd)}.preview-head span{font-size:12px;color:var(--acc2)}#landing-graph{height:285px;pointer-events:none}.pill{color:#b6fbec;background:#123033;border-color:#2d5959}.authform{background:#102031;border:1px solid var(--bd);padding:30px;border-radius:14px;margin-top:10vh}.auth{align-items:stretch}.mobile-nav{display:none}.modal .card,.ai-mode,.ai-note,.tip{background:#101f2e}.m.u,.stepper .on i{color:#062325}
+@media(max-width:900px){.mobile-nav{display:flex;gap:4px;overflow-x:auto;margin-bottom:18px}.mobile-nav a{padding:6px 8px;color:var(--mut);font-size:12px}.mobile-nav [aria-current=page]{background:#183b42;border-radius:5px;color:#a9f4e7}.hero,.sec,.top{padding-inline:20px}.hero{gap:22px}.steps,.repos{grid-template-columns:1fr}.auth>div{padding:24px 15px}.authform{margin-top:74px}.page{min-width:0}.tbl{overflow-x:auto}.gridg{min-width:0}}
+/* The header must reserve room for every wrapped row inside the scrolling shell. */
+.bar{flex:none;height:auto}
+.account-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.account-actions .btn{white-space:nowrap}
+.auth-panel{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+.auth-switch,.auth-back{text-align:center}
+.auth-back{font-size:13px}
+.auth-panel .authform{margin:0;width:100%}
+.authform input{min-width:0}
+.auth>div:first-child{padding-top:90px}
+@media(max-width:900px){.bar{position:static}.auth-panel{min-height:100dvh}.authform{padding:22px}}
+@media(max-width:650px){
+  .bar{padding:10px 14px;gap:8px}.bar>b{flex-basis:100%;overflow-wrap:anywhere}.bar .sp{display:none}
+  .bar .search{order:1;width:100%;max-width:none}.bar .btn{font-size:12px;padding:5px 9px}
+}
+.mobile-menu{display:none}
+@media(max-width:900px){
+  .mobile-menu{display:block;position:relative}
+  .mobile-menu summary{cursor:pointer;color:var(--acc2);padding:5px 8px}
+  .mobile-menu nav{position:absolute;top:100%;left:0;min-width:170px;padding:6px;z-index:10;border:1px solid var(--bd);border-radius:8px;background:var(--card)}
+  .mobile-menu nav>*{display:block;width:100%;padding:8px;border:0;background:transparent;text-align:left;color:var(--fg);cursor:pointer}
+  .mobile-menu nav>*:hover{background:var(--card2)}
+}
